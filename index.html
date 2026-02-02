@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="theme-color" content="#1e1e1e">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="description" content="قائمة الطعام الإلكترونية">
+    <title>قائمة الطعام</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@200;300;400;500;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css"/>
+    
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <div id="errorBox">
+        <i class="fas fa-wifi text-5xl text-red-500 mb-4 animate__animated animate__pulse animate__infinite"></i>
+        <h2 class="text-2xl font-bold mb-2">فشل الاتصال</h2>
+        <p class="text-gray-600 mb-4 font-bold" id="errorMsg">جاري الاتصال...</p>
+        <div class="text-xs bg-gray-100 p-3 rounded text-left text-red-500 font-mono w-full max-w-md" id="errorDetail"></div>
+        <button onclick="location.reload()" class="mt-4 bg-black text-white px-6 py-3 rounded-xl font-bold">إعادة المحاولة</button>
+    </div>
+
+    <div id="skeletonLoader" class="skeleton-wrapper">
+        <div class="sk-header sk-pulse"></div>
+        <div class="px-5 mt-4 relative z-10 text-right flex flex-col items-center">
+            <div class="w-full h-20 bg-gray-200 rounded-[20px] mb-4 sk-pulse"></div>
+        </div>
+        <div class="sk-card sk-pulse"></div>
+        <div class="sk-card sk-pulse"></div>
+    </div>
+
+    <div id="closedOverlay" class="hidden fixed inset-0 z-[9999] bg-[#151515] flex flex-col items-center justify-center text-center animate__animated animate__fadeIn">
+        <div class="w-32 h-32 bg-[#b91c1c] rounded-full flex items-center justify-center mb-8 shadow-2xl shadow-red-900/50 animate__animated animate__pulse animate__infinite">
+             <i class="fas fa-door-closed text-5xl text-white"></i>
+        </div>
+        <h2 class="text-4xl font-black text-white tracking-wide mb-2">مغلق مؤقتاً</h2>
+        <p class="text-gray-400 mb-8 font-bold">نعتذر، المطعم لا يستقبل طلبات حالياً.</p>
+        <button onclick="window.enableBrowsing()" class="bg-white/10 hover:bg-white/20 text-white px-8 py-3 rounded-2xl font-bold border border-white/10 backdrop-blur-sm transition flex items-center gap-2">
+            <i class="fas fa-book-open"></i> تصفح القائمة فقط
+        </button>
+    </div>
+
+    <div id="toastBox" class="toast-notification">
+        <i class="fas fa-check-circle text-green-400 text-2xl"></i>
+        <div>
+            <h4 class="font-bold text-sm text-gray-200">تحديث الحالة</h4>
+            <p id="toastMsg" class="text-sm font-bold">تمت العملية بنجاح</p>
+        </div>
+    </div>
+
+    <div id="appContainer" style="display:none; opacity:0; transition: opacity 0.5s;">
+        
+        <div class="sketch-header-container animate__animated animate__fadeInDown">
+            <div class="sketch-cover" id="coverImage"></div>
+            
+            <div class="sketch-info-bar">
+                <h1 id="restaurantName" class="sketch-title">...</h1>
+            </div>
+
+            <div class="sketch-logo-box">
+                <img id="brandLogo" src="" class="sketch-logo-img" alt="Logo">
+                <div class="status-badge-mini"><div class="blink-dot"></div></div>
+            </div>
+        </div>
+
+        <p id="restaurantDesc" class="text-center text-gray-500 font-bold text-sm px-6 mb-4 mt-2">...</p>
+        <div id="socialButtons" class="social-links-wrapper"></div>
+
+        <div id="tickerSection" class="ticker-bar-container hidden animate__animated animate__fadeIn">
+            <div class="ticker-icon-box"><i class="fas fa-bullhorn"></i></div>
+            <div class="ticker-track-wrapper">
+                <div id="tickerTextContent" class="ticker-text-content"></div>
+            </div>
+        </div>
+
+        <div id="bannerSection" class="banners-scroll-container animate__animated animate__fadeIn"></div>
+
+        <div class="sticky-search-wrapper animate__animated animate__fadeInUp">
+            <div class="search-input-group">
+                <i class="fas fa-search search-icon"></i>
+                <input type="text" class="search-field" placeholder="ابحث عن وجبتك المفضلة..." oninput="window.handleSearch(this.value)">
+            </div>
+        </div>
+
+        <div class="category-tabs-container">
+            <div class="tabs-scroll-area" id="categoryTabs"></div>
+        </div>
+
+        <main id="menuFeed" class="menu-feed-container"></main>
+        
+        <div class="h-24"></div>
+    </div>
+
+    <nav class="bottom-nav-bar" id="bottomNav">
+        <div class="nav-item active" onclick="switchView('home', this)"><i class="fas fa-home"></i><span>الرئيسية</span></div>
+        <div class="nav-item" onclick="switchView('fav', this)"><i class="fas fa-heart"></i><span>المفضلة</span></div>
+        
+        <div class="nav-center-btn" onclick="openModal('cart')">
+            <i class="fas fa-shopping-bag"></i>
+            <div id="badgeCount" class="cart-counter-badge hidden">0</div>
+        </div>
+        
+        <div class="nav-item" onclick="switchView('offers', this)"><i class="fas fa-percent"></i><span>عروض</span></div>
+        <div class="nav-item" onclick="window.refreshApp()"><i class="fas fa-sync-alt"></i><span>تحديث</span></div>
+    </nav>
+
+    <div id="productModal" class="modal-overlay-bg" onclick="closeIfOverlay(event, 'product')">
+        <div class="bottom-sheet-modal" style="height: 85vh;">
+            <div class="relative h-80">
+                <img id="modalImg" src="" class="w-full h-full object-cover rounded-t-[45px]">
+                <button onclick="closeModal('product')" class="absolute top-5 right-5 w-11 h-11 bg-white/80 backdrop-blur-md rounded-full flex items-center justify-center shadow-lg text-black transition hover:bg-white hover:scale-110"><i class="fas fa-times text-lg"></i></button>
+            </div>
+            <div class="p-8 flex-1 flex flex-col overflow-y-auto rounded-t-[35px] -mt-8 bg-white relative z-10">
+                <div class="modal-drag-indicator mb-4"></div>
+                <div class="flex justify-between items-start mb-3">
+                    <h2 id="modalTitle" class="text-3xl font-black text-gray-900 leading-tight"></h2>
+                    <span id="modalPrice" class="bg-gray-900 text-[#FFD700] px-5 py-2.5 rounded-2xl font-black text-xl shadow-lg leading-none"></span>
+                </div>
+                <p id="modalDesc" class="text-gray-500 font-medium leading-relaxed mb-8 text-base"></p>
+                <div class="mt-auto">
+                    <button id="modalAddBtn" class="w-full bg-[var(--color-primary)] text-white py-5 rounded-2xl font-black text-xl shadow-xl shadow-[var(--color-primary-rgb), 0.3] hover:shadow-2xl hover:scale-[1.02] transition flex items-center justify-center gap-3 active:scale-95">
+                        <i class="fas fa-cart-plus"></i> إضافة إلى الطلب
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="cartModal" class="modal-overlay-bg" onclick="closeIfOverlay(event, 'cart')">
+        <div class="bottom-sheet-modal">
+            <div class="modal-drag-indicator"></div>
+            <div class="px-6 pb-4 border-b flex justify-between items-center">
+                <h3 class="text-2xl font-black">سلة المشتريات</h3>
+                <button onclick="closeModal('cart')" class="w-10 h-10 bg-gray-100 rounded-full flex items-center justify-center text-gray-600 hover:bg-red-100 hover:text-red-500 transition">
+                    <i class="fas fa-times text-xl"></i>
+                </button>
+            </div>
+            <div id="cartItemsArea" class="flex-1 overflow-y-auto p-6 space-y-5 no-scrollbar"></div>
+            <div class="p-6 bg-gray-50 border-t rounded-t-[30px] shadow-inner">
+                <div class="flex justify-between text-xl font-black mb-5 text-gray-800">
+                    <span>المجموع الكلي</span>
+                    <span id="cartTotalDisplay" class="text-[var(--color-primary)]">0 د.ع</span>
+                </div>
+                <button onclick="goToCheckout()" class="w-full bg-[var(--color-text-main)] text-white py-4 rounded-2xl font-bold text-lg hover:scale-[1.02] transition shadow-lg">إتمام عملية الطلب</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="checkoutModal" class="modal-overlay-bg" onclick="closeIfOverlay(event, 'checkout')">
+        <div class="bottom-sheet-modal">
+            <div class="modal-drag-indicator"></div>
+            <div class="px-6 py-2 overflow-y-auto no-scrollbar flex-1">
+                <div class="flex justify-between items-center mb-6">
+                    <h3 class="text-2xl font-black">بيانات الفاتورة</h3>
+                    <button onclick="closeModal('checkout')" class="w-10 h-10 bg-gray-100 rounded-full flex items-center justify-center text-gray-600 hover:bg-red-100 hover:text-red-500 transition">
+                        <i class="fas fa-times text-xl"></i>
+                    </button>
+                </div>
+                <div class="flex bg-gray-100 p-1.5 rounded-2xl mb-6">
+                    <button onclick="setOrderType('dine')" id="typeDine" class="flex-1 py-3.5 rounded-xl font-bold text-sm bg-white shadow-md text-gray-800 transition">محلي (طاولة)</button>
+                    <button onclick="setOrderType('del')" id="typeDel" class="flex-1 py-3.5 rounded-xl font-bold text-sm text-gray-400 transition">توصيل منزلي</button>
+                </div>
+                <div class="space-y-4 mb-6">
+                    <div id="fieldDine">
+                        <label class="text-xs font-bold text-gray-400 mr-2">رقم الطاولة</label>
+                        <input id="inputTable" type="number" inputmode="numeric" class="custom-input text-center text-3xl font-black" placeholder="00">
+                    </div>
+                    <div id="fieldDel" class="hidden space-y-4">
+                        <input id="inputName" class="custom-input" placeholder="الاسم الكريم">
+                        <input id="inputPhone" type="tel" inputmode="tel" class="custom-input text-left" dir="ltr" placeholder="07xxxxxxxxx (11 رقم)">
+                        <textarea id="inputAddr" class="custom-input h-24 resize-none" placeholder="عنوان التوصيل بالتفصيل..."></textarea>
+                    </div>
+                    <textarea id="inputNote" class="custom-input h-20 resize-none" placeholder="ملاحظات للمطبخ (اختياري)..."></textarea>
+                </div>
+                <div class="bg-blue-50 p-5 rounded-2xl border border-blue-100 mb-4">
+                    <div class="flex justify-between text-sm font-bold text-gray-500 mb-2"><span>قيمة الوجبات</span><span id="summSub">0</span></div>
+                    <div id="rowFee" class="flex justify-between text-sm font-bold text-[var(--color-primary)] mb-2 hidden"><span>رسوم التوصيل</span><span id="summFee">0</span></div>
+                    <div class="border-t border-blue-200 my-2 border-dashed"></div>
+                    <div class="flex justify-between text-xl font-black text-gray-900"><span>الصافي للدفع</span><span id="summTotal">0</span></div>
+                </div>
+                <button onclick="finalizeOrder()" class="w-full bg-[#25D366] text-white py-4 rounded-2xl font-bold text-xl flex justify-center items-center gap-3 shadow-lg shadow-green-100 transition hover:bg-green-600 active:scale-95 mb-4">
+                    <i class="fab fa-whatsapp text-3xl"></i> <span>إرسال عبر واتساب</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script type="module" src="script.js"></script>
+</body>
+</html>
